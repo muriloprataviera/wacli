@@ -46,6 +46,7 @@ type sendDelegateRequest struct {
 	EphemeralDuration    string   `json:"ephemeral_duration,omitempty"`
 	EphemeralDurationSet bool     `json:"ephemeral_duration_set,omitempty"`
 	File                 string   `json:"file,omitempty"`
+	Audio                string   `json:"audio,omitempty"`
 	Filename             string   `json:"filename,omitempty"`
 	Caption              string   `json:"caption,omitempty"`
 	MIME                 string   `json:"mime,omitempty"`
@@ -691,6 +692,7 @@ func executeDelegatedSticker(ctx context.Context, a *app.App, req sendDelegateRe
 		outcome, err := sendSticker(ctx, a, toJID, req.File, sendStickerOptions{
 			replyTo:       req.ReplyTo,
 			replyToSender: req.ReplyToSender,
+			audioPath:     req.Audio,
 		})
 		if err != nil {
 			return sendDelegateResponse{}, err

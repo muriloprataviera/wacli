@@ -15,6 +15,7 @@ func newSendStickerCmd(flags *rootFlags) *cobra.Command {
 	var to string
 	var pick int
 	var filePath string
+	var audioPath string
 	var replyTo string
 	var replyToSender string
 	postSendWait := postSendRetryReceiptWait
@@ -32,6 +33,11 @@ func newSendStickerCmd(flags *rootFlags) *cobra.Command {
 			if err := checkOutboundMediaPath(filePath); err != nil {
 				return err
 			}
+			if audioPath != "" {
+				if err := checkOutboundMediaPath(audioPath); err != nil {
+					return err
+				}
+			}
 
 			ctx, cancel := withTimeout(context.Background(), flags)
 			defer cancel()
@@ -42,11 +48,18 @@ func newSendStickerCmd(flags *rootFlags) *cobra.Command {
 				if abs, absErr := filepath.Abs(filePath); absErr == nil {
 					delegateFile = abs
 				}
+				delegateAudio := audioPath
+				if audioPath != "" {
+					if abs, absErr := filepath.Abs(audioPath); absErr == nil {
+						delegateAudio = abs
+					}
+				}
 				resp, delegated, delegateErr := tryDelegateSend(ctx, flags, err, sendDelegateRequest{
 					Kind:           "sticker",
 					To:             to,
 					Pick:           pick,
 					File:           delegateFile,
+					Audio:          delegateAudio,
 					ReplyTo:        replyTo,
 					ReplyToSender:  replyToSender,
 					PostSendWaitMS: durationMillis(postSendWait),
@@ -81,6 +94,7 @@ func newSendStickerCmd(flags *rootFlags) *cobra.Command {
 				return sendSticker(ctx, a, toJID, filePath, sendStickerOptions{
 					replyTo:       replyTo,
 					replyToSender: replyToSender,
+					audioPath:     audioPath,
 				})
 			})
 			if err != nil {
@@ -106,6 +120,7 @@ func newSendStickerCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&to, "to", "", "recipient JID, phone number, or contact/group/chat name")
 	cmd.Flags().IntVar(&pick, "pick", 0, "when --to is ambiguous, pick the Nth match (1-indexed)")
 	cmd.Flags().StringVar(&filePath, "file", "", "path to WebP sticker file")
+	cmd.Flags().StringVar(&audioPath, "audio", "", "Ogg Opus file played when the sticker is tapped (sound sticker)")
 	cmd.Flags().StringVar(&replyTo, "reply-to", "", "message ID to quote/reply to")
 	cmd.Flags().StringVar(&replyToSender, "reply-to-sender", "", "sender JID of the quoted message (required for unsynced group replies)")
 	cmd.Flags().DurationVar(&postSendWait, "post-send-wait", postSendRetryReceiptWait, "keep the connection alive after send so retry receipts can be handled (0 disables)")

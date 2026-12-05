@@ -29,6 +29,9 @@ const (
 type sendStickerOptions struct {
 	replyTo       string
 	replyToSender string
+	// audioPath, when set, turns the sticker into a sound sticker: an Ogg
+	// Opus clip played when the recipient taps it.
+	audioPath string
 }
 
 type webPStickerMetadata struct {
@@ -64,6 +67,13 @@ func sendSticker(ctx context.Context, a interface {
 		return sendFileOutcome{}, err
 	}
 	msg := newStickerMessage(up, replyContext, meta)
+	if opts.audioPath != "" {
+		audio, err := uploadStickerAudio(ctx, a.WA(), opts.audioPath)
+		if err != nil {
+			return sendFileOutcome{}, err
+		}
+		msg = newSoundStickerMessage(msg.GetStickerMessage(), audio)
+	}
 
 	id, err := a.WA().SendProtoMessage(ctx, to, msg)
 	if err != nil {
@@ -103,6 +113,7 @@ func sendSticker(ctx context.Context, a interface {
 			"name":      name,
 			"mime_type": sendStickerMIME,
 			"media":     "sticker",
+			"sound":     fmt.Sprint(opts.audioPath != ""),
 		},
 		storeWarning: storeErr,
 	}, nil
